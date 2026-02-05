@@ -13,7 +13,9 @@
     "setup": "node scripts/setup.js",
     "check:setup": "node scripts/checkSetup.js",
     "fabric:start": "node scripts/startFabric.js",
-    "fabric:stop": "node scripts/stopFabric.js"
+    "fabric:stop": "node scripts/stopFabric.js",
+    "fabric:enroll": "node --loader ts-node/esm src/server/fabric/enrollAdmin.ts && node --loader ts-node/esm src/server/fabric/registerUser.ts",
+    "setup:all": "node scripts/setup.js && npm run fabric:start && npm run fabric:enroll"
   },
   "dependencies": {
     "@lottiefiles/react-lottie-player": "^3.5.3",

@@ -74,6 +74,16 @@ This project is a blockchain-powered web application designed to streamline and 
    VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
    ```
 
+## One-Command Setup (Recommended)
+
+Run everything end-to-end (env setup, Fabric samples, network + chaincode, enroll identities):
+
+```bash
+npm run setup:all
+```
+
+This will create `.env`, download Fabric samples (if needed), start the network, deploy chaincode, and enroll `admin` + `appUser` into the wallet.
+
 
 ## Blockchain Setup
 
@@ -85,6 +95,10 @@ This project is a blockchain-powered web application designed to streamline and 
    ```bash
    cd src/server/chaincode
    npm install
+   ```
+3. Enroll Fabric identities (wallet setup):
+   ```bash
+   npm run fabric:enroll
    ```
 
 

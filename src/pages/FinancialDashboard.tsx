@@ -5,15 +5,20 @@ import { useRole } from '../hooks/useRole';
 import { useAuthStore } from '../store/useAuthStore';
 import { format } from 'date-fns';
 import { DocumentViewer } from '../components/financial/DocumentViewer';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 interface DocumentResult {
   id: string;
   docHash: string;
-  ownerName: string;    // changed from verifiedBy to ownerName
+  ownerName: string;
+  ownerId: string;
   timestamp: number;
   status: string;
   comments?: string;
-  documentUrl?: string;
+  fileUrl?: string;
+  documentName?: string;
+  documentType?: string;
 }
 
 interface SearchHistoryItem {
@@ -66,21 +71,64 @@ export default function FinancialDashboard() {
     setSearchResult(null);
 
     try {
-      const response = await fetch(`http://localhost:4000/api/view/${searchQuery.trim()}`);
+      const docId = searchQuery.trim();
+
+      const response = await fetch(`/api/document-status/${docId}`);
       const found = response.ok;
-      const data = found ? await response.json() : null;
+      const blockchainData = found ? await response.json() : null;
 
       setSearchHistory(prev => [{
-        id: searchQuery.trim(),
+        id: docId,
         timestamp: Date.now(),
         found
       }, ...prev].slice(0, 10));
 
       if (!found) {
-        throw new Error('Document not found');
+        throw new Error('Document not found on blockchain');
       }
 
-      setSearchResult(data);
+      let fileUrl: string | undefined;
+      let ownerName = 'Unknown';
+      let ownerId = '';
+      let documentName: string | undefined;
+      let documentType: string | undefined;
+
+      const docSnap = await getDoc(doc(db, 'documents', docId));
+      if (docSnap.exists()) {
+        const docData = docSnap.data();
+        fileUrl = docData.fileUrl;
+        ownerId = docData.userId || '';
+        documentName = docData.name;
+        documentType = docData.type;
+
+        if (docData.userId) {
+          const userSnap = await getDoc(doc(db, 'users', docData.userId));
+          if (userSnap.exists()) {
+            const userData = userSnap.data();
+            ownerName = `${userData.firstName || ''} ${userData.lastName || ''}`.trim() || docData.userId;
+          } else {
+            ownerName = docData.userId;
+          }
+        }
+      }
+
+      const rawTimestamp = blockchainData?.timestamp ?? Date.now();
+      const timestamp = typeof rawTimestamp === 'string'
+        ? parseInt(rawTimestamp, 10)
+        : rawTimestamp;
+
+      setSearchResult({
+        id: docId,
+        docHash: blockchainData?.docHash || '',
+        ownerName,
+        ownerId,
+        timestamp: Number.isNaN(timestamp) ? Date.now() : timestamp,
+        status: blockchainData?.status || 'VERIFIED',
+        comments: blockchainData?.comments,
+        fileUrl,
+        documentName,
+        documentType
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch document');
     } finally {
@@ -253,9 +301,13 @@ export default function FinancialDashboard() {
                   </div>
                 )}
 
-                {searchResult.documentUrl && (
+                {searchResult.fileUrl ? (
                   <div className="col-span-2">
-                    <DocumentViewer url={searchResult.documentUrl} />
+                    <DocumentViewer url={searchResult.fileUrl} />
+                  </div>
+                ) : (
+                  <div className="col-span-2 text-sm text-gray-500">
+                    Document file is unavailable. The blockchain record was found, but no file URL is linked in storage.
                   </div>
                 )}
               </div>

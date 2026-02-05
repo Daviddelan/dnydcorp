@@ -337,48 +337,24 @@ export function DocumentReview({ documents, type }: DocumentReviewProps) {
     if (!selectedDoc || !user) return;
   
     try {
-      // 1. Fetch the document file from the URL
-      const fileResponse = await fetch(selectedDoc.fileUrl);
-      if (!fileResponse.ok) {
-        throw new Error('Failed to fetch the document file');
-      }
-      const fileBlob = await fileResponse.blob();
-  
-      // 2. Calculate the document hash
+      // 1. Calculate the document hash (file stays in Firebase; only hash goes on-chain)
       const docHash = calculateDocHash(selectedDoc.fileUrl, {
         name: selectedDoc.name,
         type: selectedDoc.type,
         userId: selectedDoc.userId,
         uploadDate: selectedDoc.uploadDate
       });
-  
-      // 3. Prepare FormData for uploading to blockchain server
-      const formData = new FormData();
-      formData.append('file', fileBlob, selectedDoc.name || 'uploaded.pdf');
-      formData.append('docId', selectedDoc.id);
-      formData.append('ownerId', selectedDoc.userId); // ✅ This is needed for blockchain
-      formData.append('comments', 'Document verified and approved');
-      formData.append('docHash', docHash); // optional: if your server needs it
-  
-      // 4. Upload the document to blockchain server
-      const uploadResponse = await fetch('http://localhost:4000/api/upload', {
-        method: 'POST',
-        body: formData,
-      });
-  
-      if (!uploadResponse.ok) {
-        throw new Error('Failed to upload document');
-      }
-  
-      // 5. After successful blockchain upload, update Firestore
-      const success = await handleStatusUpdate(selectedDoc.id, 'verified', '', {
-        blockchainVerification: {
-          transactionId: 'success', // you can replace this with real tx ID if you want
-          timestamp: Date.now(),
-          verifiedBy: user.uid,
-          docHash: docHash
-        }
-      });
+
+      // 2. Submit verification to blockchain (hash + metadata)
+      await submitDocumentVerification(
+        selectedDoc.id,
+        docHash,
+        user.uid,
+        'Document verified and approved'
+      );
+
+      // 3. After successful blockchain submission, update Firestore status
+      const success = await handleStatusUpdate(selectedDoc.id, 'verified');
   
       if (success) {
         setIsReviewOpen(false);

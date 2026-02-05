@@ -6,35 +6,38 @@ import { config } from 'dotenv';
 // Load environment variables
 config();
 
-console.log('Checking system setup...\n');
+console.log('🔍 Checking system setup...\n');
 
-// Check Docker
-try {
-  execSync('docker --version');
-  console.log('✅ Docker is installed');
-} catch (error) {
-  console.error('❌ Docker is not installed');
+const checks = [
+  { name: 'Docker', command: 'docker --version' },
+  { name: 'Docker Compose', command: 'docker compose version' },
+  { name: 'Node.js', command: 'node --version' },
+  { name: 'npm', command: 'npm --version' }
+];
+
+let allPassed = true;
+
+checks.forEach(check => {
+  try {
+    execSync(check.command, { stdio: 'ignore' });
+    console.log(`✅ ${check.name} is installed`);
+  } catch (error) {
+    console.error(`❌ ${check.name} is not installed or not in PATH`);
+    allPassed = false;
+  }
+});
+
+// Check for .env file
+const envPath = resolve(process.cwd(), '.env');
+if (existsSync(envPath)) {
+  console.log('✅ .env file found');
+} else {
+  console.error('❌ .env file is missing. Please create it based on the README.');
+  allPassed = false;
 }
 
-// Check Docker Compose
-try {
-  execSync('docker compose version');
-  console.log('✅ Docker Compose is installed');
-} catch (error) {
-  console.error('❌ Docker Compose is not installed');
+if (!allPassed) {
+  process.exit(1);
 }
 
-// Check Node.js
-try {
-  execSync('node --version');
-  console.log('✅ Node.js is installed');
-} catch (error) {
-  console.error('❌ Node.js is not installed');
-}
-
-// Check npm
-try {
-  execSync('npm --version');
-  console.log('✅ npm is installed');
-} catch (error) {
-  console.error('❌ npm is not installed')
+console.log('\n System check complete. Everything looks good!');

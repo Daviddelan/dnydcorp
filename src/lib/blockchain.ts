@@ -34,12 +34,9 @@ export const submitDocumentVerification = async (
   comments?: string
 ): Promise<BlockchainVerification> => {
   try {
-    // Call blockchain API endpoint
     const response = await fetch('/api/verify-document', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         docId,
         docHash,
@@ -49,16 +46,14 @@ export const submitDocumentVerification = async (
       }),
     });
 
-    if (!response.ok) {
-      throw new Error('Failed to submit verification to blockchain');
-    }
+    if (!response.ok) throw new Error('Failed to submit verification');
+    const verification = await response.json();
 
-    const verification: BlockchainVerification = await response.json();
-
-    // Update Firestore with blockchain transaction ID
+    // Update Firestore with data from the Blockchain
     await updateDoc(doc(db, 'documents', docId), {
       blockchainVerification: {
-        transactionId: verification.transactionId,
+        // Hyperledger returns the transaction ID in the metadata
+        transactionId: verification.transactionId || verification.txId || 'RECORDED_ON_CHAIN',
         timestamp: verification.timestamp,
         verifiedBy: verification.verifiedBy,
         docHash: verification.docHash,

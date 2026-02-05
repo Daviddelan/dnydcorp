@@ -45,16 +45,11 @@ CONTRACT_NAME=documentVerification`;
 async function setupFabric() {
   console.log('\nSetting up Hyperledger Fabric...');
   
-  const fabricPath = resolve(projectRoot, 'fabric-samples');
-
-  // Create fabric-samples directory if it doesn't exist
-  if (!existsSync(fabricPath)) {
-    console.log('Creating fabric-samples directory...');
-    mkdirSync(fabricPath, { recursive: true });
-  }
-
+  // REMOVED: manual mkdirSync block that was causing the script to skip cloning
+  
   try {
-    console.log('Downloading Fabric samples...');
+    console.log('Downloading Fabric samples, binaries, and docker images...');
+    // This script will create the fabric-samples folder automatically
     execSync('curl -sSL https://bit.ly/2ysbOFE | bash -s', {
       cwd: projectRoot,
       stdio: 'inherit'
